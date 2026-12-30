@@ -4,401 +4,87 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2027 明治大學交換生住宿地圖比較表（Google Maps 版）</title>
-  <!-- Google Maps Web Components API -->
   <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAg0HdkEC9EIn55Xyr87NiQjo8J2EV7auY&callback=initApp&libraries=maps,marker&v=beta&language=zh-TW"></script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #1d4ed8;
-      --primary-light: #eff6ff;
-      --accent-surugadai: #2563eb;
-      --accent-izumi: #dc2626;
-      --tag-bath: #0f766e;
-      --tag-bath-bg: #ccfbf1;
-      --tag-female: #be185d;
-      --tag-female-bg: #fce7f3;
-      --tag-share: #b45309;
-      --tag-share-bg: #fef3c7;
+      --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --primary: #1d4ed8; --primary-light: #eff6ff;
+      --tag-bath: #0f766e; --tag-bath-bg: #ccfbf1;
+      --tag-female: #be185d; --tag-female-bg: #fce7f3;
+      --tag-share: #b45309; --tag-share-bg: #fef3c7;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      z-index: 10;
-    }
-
-    .title-group h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .title-group p {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .rate-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--primary-light);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      border: 1px solid #bfdbfe;
-    }
-    .rate-box input {
-      width: 68px;
-      padding: 3px 6px;
-      border: 1px solid #93c5fd;
-      border-radius: 5px;
-      font-weight: 600;
-      color: var(--primary);
-      text-align: right;
-    }
-
-    .layout {
-      flex: 1;
-      display: flex;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .sidebar {
-      width: 400px;
-      max-width: 100%;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      z-index: 5;
-    }
-
-    .filter-bar {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: #f8fafc;
-    }
-
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .chip {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .chip:hover { border-color: #94a3b8; color: var(--text); }
-    .chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .sort-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .sort-row select {
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-size: 0.78rem;
-      background: var(--surface);
-    }
-
-    .list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 13px;
-      cursor: pointer;
-      transition: all 0.15s;
-      background: var(--surface);
-    }
-    .card:hover {
-      border-color: #93c5fd;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    }
-    .card.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .card-name {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.3;
-    }
-    .card-price {
-      text-align: right;
-      white-space: nowrap;
-    }
-    .card-price .twd {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-    .card-price .sub {
-      font-size: 0.7rem;
-      color: var(--muted);
-    }
-
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 6px;
-    }
-    .badge {
-      font-size: 0.68rem;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title-group h1 { font-size: 1.05rem; font-weight: 700; }
+    .title-group p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .rate-box { display: flex; align-items: center; gap: 6px; background: var(--primary-light); padding: 5px 10px; border-radius: 8px; font-size: 0.82rem; border: 1px solid #bfdbfe; }
+    .rate-box input { width: 68px; padding: 3px 6px; border: 1px solid #93c5fd; border-radius: 5px; font-weight: 600; color: var(--primary); text-align: right; }
+    .layout { flex: 1; display: flex; overflow: hidden; position: relative; }
+    .sidebar { width: 400px; max-width: 100%; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+    .filter-bar { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; background: #f8fafc; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--border); background: var(--surface); color: var(--muted); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; cursor: pointer; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .sort-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+    .sort-row select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.78rem; background: var(--surface); }
+    .list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .card { border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; cursor: pointer; background: var(--surface); }
+    .card.active { border-color: var(--primary); background: var(--primary-light); }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; }
+    .card-name { font-size: 0.92rem; font-weight: 700; }
+    .card-price { text-align: right; white-space: nowrap; }
+    .card-price .twd { font-size: 0.92rem; font-weight: 800; color: var(--primary); }
+    .card-price .sub { font-size: 0.7rem; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .badge { font-size: 0.68rem; padding: 2px 7px; border-radius: 4px; font-weight: 600; background: #f1f5f9; color: #334155; }
     .badge.bath { background: var(--tag-bath-bg); color: var(--tag-bath); }
     .badge.female { background: var(--tag-female-bg); color: var(--tag-female); }
     .badge.share { background: var(--tag-share-bg); color: var(--tag-share); }
     .badge.meal { background: #e0e7ff; color: #3730a3; }
-
-    .commute-row {
-      margin-top: 7px;
-      font-size: 0.75rem;
-      color: var(--muted);
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .map-container {
-      flex: 1;
-      position: relative;
-      background: #e5e7eb;
-    }
-
-    gmp-map {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    #detail-panel {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 340px;
-      max-width: calc(100% - 28px);
-      max-height: calc(100% - 28px);
-      overflow-y: auto;
-      background: var(--surface);
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
-      border: 1px solid var(--border);
-      padding: 16px;
-      z-index: 8;
-      display: none;
-    }
+    .commute-row { margin-top: 7px; font-size: 0.75rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .map-container { flex: 1; position: relative; background: #e5e7eb; }
+    gmp-map { width: 100%; height: 100%; display: block; }
+    #detail-panel { position: absolute; top: 14px; right: 14px; width: 340px; max-width: calc(100% - 28px); max-height: calc(100% - 28px); overflow-y: auto; background: var(--surface); border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,0.16); border: 1px solid var(--border); padding: 16px; z-index: 8; display: none; }
     #detail-panel.open { display: block; }
-
-    .detail-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .detail-header h2 {
-      font-size: 1rem;
-      line-height: 1.35;
-    }
-    .close-btn {
-      border: none;
-      background: #f1f5f9;
-      color: var(--muted);
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 1rem;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .close-btn:hover { background: #e2e8f0; color: var(--text); }
-
-    .detail-section {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-      margin-top: 10px;
-      font-size: 0.8rem;
-      line-height: 1.5;
-    }
-    .detail-section h3 {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .cost-grid {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 4px 10px;
-      font-size: 0.8rem;
-    }
-    .cost-grid .total {
-      font-weight: 800;
-      color: var(--primary);
-      border-top: 1px dashed var(--border);
-      padding-top: 5px;
-      margin-top: 3px;
-    }
-
-    .nav-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 12px;
-    }
-    .nav-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      transition: all 0.15s;
-    }
-    .nav-btn:hover { background: #f1f5f9; }
-    .nav-btn.primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .nav-btn.primary:hover { background: #1e40af; }
-
-    #fallback-banner {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: rgba(248, 250, 252, 0.96);
-      z-index: 20;
-      padding: 28px;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
+    .detail-header { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .detail-header h2 { font-size: 1rem; }
+    .close-btn { border: none; background: #f1f5f9; color: var(--muted); width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
+    .detail-section { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; font-size: 0.8rem; line-height: 1.5; }
+    .detail-section h3 { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .cost-grid { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 0.8rem; }
+    .cost-grid .total { font-weight: 800; color: var(--primary); border-top: 1px dashed var(--border); padding-top: 5px; margin-top: 3px; }
+    .nav-buttons { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .nav-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    #fallback-banner { display: none; position: absolute; inset: 0; background: rgba(248,250,252,0.96); z-index: 20; padding: 28px; align-items: center; justify-content: center; text-align: center; }
     #fallback-banner.show { display: flex; }
-    .fallback-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      max-width: 480px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-    }
-    .fallback-card h2 { font-size: 1.05rem; margin-bottom: 8px; color: #b91c1c; }
-    .fallback-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
-
-    @media (max-width: 820px) {
-      .layout { flex-direction: column-reverse; }
-      .sidebar { width: 100%; height: 48%; border-right: none; border-top: 1px solid var(--border); }
-      .map-container { height: 52%; }
-      #detail-panel { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 70%; }
-    }
   </style>
 </head>
 <body>
   <header>
     <div class="title-group">
       <h1>2027 明治大學交換生住宿地圖比較表</h1>
-      <p>Google Maps 互動版｜點選物件查看雙校區距離與 6 個月總花費</p>
+      <p>Google Maps 互動版｜已整合 15 筆核對官方連結</p>
     </div>
-    <div class="controls">
-      <label class="rate-box">
-        <span>匯率 1 日圓 =</span>
-        <input id="rate-input" type="number" step="0.0001" value="0.2033" />
-        <span>台幣</span>
-      </label>
-    </div>
+    <label class="rate-box">
+      <span>匯率 1 日圓 =</span>
+      <input id="rate-input" type="number" step="0.0001" value="0.2033" />
+      <span>台幣</span>
+    </label>
   </header>
-
   <div class="layout">
     <aside class="sidebar">
       <div class="filter-bar">
         <div class="chips" id="filter-chips">
-          <button class="chip active" data-filter="all">全部物件 (47)</button>
+          <button class="chip active" data-filter="all">全部物件 (17)</button>
           <button class="chip" data-filter="bath">有獨立衛浴</button>
           <button class="chip" data-filter="female">女性專用/含女樓層</button>
           <button class="chip" data-filter="share">Share House</button>
           <button class="chip" data-filter="under15">半年 15 萬內</button>
         </div>
         <div class="sort-row">
-          <span id="count-label">顯示 47 間物件</span>
+          <span id="count-label">顯示 17 間物件</span>
           <select id="sort-select">
             <option value="price-asc">總價：由低到高</option>
             <option value="price-desc">總價：由高到低</option>
@@ -409,50 +95,31 @@
       </div>
       <div class="list" id="housing-list"></div>
     </aside>
-
     <main class="map-container">
       <gmp-map id="gmap" center="35.6915,139.6850" zoom="11" map-id="DEMO_MAP_ID"></gmp-map>
-
       <div id="detail-panel">
         <div class="detail-header">
-          <div>
-            <h2 id="d-name"></h2>
-            <div class="badges" id="d-badges"></div>
-          </div>
-          <button class="close-btn" id="close-detail" title="關閉">×</button>
+          <div><h2 id="d-name"></h2><div class="badges" id="d-badges"></div></div>
+          <button class="close-btn" id="close-detail">×</button>
         </div>
-        <div class="detail-section">
-          <h3>位置與通勤參考</h3>
-          <p id="d-address" style="margin-bottom:6px;color:#334155;"></p>
-          <div id="d-commute"></div>
-        </div>
-        <div class="detail-section">
-          <h3>6 個月費用明細（依目前匯率即時換算）</h3>
-          <div class="cost-grid" id="d-costs"></div>
-        </div>
-        <div class="detail-section">
-          <h3>備註與設備細節</h3>
-          <p id="d-note" style="color:#334155;"></p>
-        </div>
+        <div class="detail-section"><h3>位置與通勤參考</h3><p id="d-address"></p><div id="d-commute"></div></div>
+        <div class="detail-section"><h3>6 個月費用明細</h3><div class="cost-grid" id="d-costs"></div></div>
+        <div class="detail-section"><h3>備註與設備細節</h3><p id="d-note"></p></div>
         <div class="nav-buttons" id="d-links"></div>
       </div>
-
       <div id="fallback-banner">
         <div class="fallback-card">
           <h2>Google Maps 暫時無法載入</h2>
-          <p>可能是目前的預覽網址尚未加入你的 API Key 網域白名單（<code>RefererNotAllowedMapError</code>），或金鑰額度／設定受限。</p>
-          <p>你依然可以在左側點選所有 17 間物件查看費用與細節，並直接點擊卡片內的「<strong>在 Google 地圖開啟導航</strong>」按鈕查詢即時電車路線。</p>
+          <p>請確認網域白名單或直接點選左側 17 間物件查看費用與導航連結。</p>
         </div>
       </div>
     </main>
   </div>
-
   <script>
     const CAMPUSES = {
       surugadai: { name: "明治大學 駿河台校區", lat: 35.698045, lng: 139.762173 },
       izumi: { name: "明治大學 和泉校區", lat: 35.671161, lng: 139.648318 }
     };
-
     const HOUSINGS = [
       {
             "id": "prop-1",
@@ -465,6 +132,7 @@
             "female": false,
             "maleOnly": false,
             "meal": true,
+            "officialUrl": "https://internationaldormy.com/property/97?sfl=wr_subject&stx=%E6%98%8E%E6%B2%BB%E5%A4%A7%E5%AD%A6&sop=and%E3%80%80",
             "commuteIzumi": "約 6 分鐘（步行約 400 公尺）",
             "izumiMin": 6,
             "commuteSurugadai": "約 41 分鐘（搭京王線經明大前站至神保町站，含步行約 11.6 公里）",
@@ -498,10 +166,11 @@
             "lng": 139.6275,
             "address": "東京都杉並区浜田山3丁目（京王井之頭線浜田山站）",
             "bath": true,
-            "female": false,
+            "female": true,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 27 分鐘（步行 11 分至浜田山站，搭井之頭線至明大前站 3 站，再步行 5 分，約 3.8 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/cth/13453/",
+            "commuteIzumi": "約 27 分鐘（步行 9～11 分至浜田山站，搭井之頭線至明大前站 3 站，再步行 5 分，約 3.8 公里）",
             "izumiMin": 27,
             "commuteSurugadai": "約 57 分鐘（步行 7 分搭巴士中36至中野站 12 站，轉 JR 中央線至御茶之水站 3 站，再步行 4 分，約 17.8 公里）",
             "surugadaiMin": 57,
@@ -513,7 +182,7 @@
                         "rent6mJpy": 402002,
                         "fee6mJpy": 201658,
                         "initJpy": 213797,
-                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜管理費含電費15,430+網路4,830+管理費20,737；比MGV不含餐便宜約6,980元"
+                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜官網標示為「女子専用」（步行至浜田山站約9分）；管理費含電費15,430+網路4,830+管理費20,737"
                   },
                   {
                         "id": "item-4",
@@ -522,7 +191,7 @@
                         "rent6mJpy": 486001,
                         "fee6mJpy": 201658,
                         "initJpy": 213797,
-                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜管理費含電費15,430+網路4,830+管理費20,737；獨立衛浴+小廚房；比MGV不含餐貴約10,097元"
+                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜官網標示為「女子専用」；管理費含電費15,430+網路4,830+管理費20,737"
                   },
                   {
                         "id": "item-5",
@@ -531,7 +200,7 @@
                         "rent6mJpy": 503999,
                         "fee6mJpy": 201658,
                         "initJpy": 213797,
-                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜管理費含電費15,430+網路4,830+管理費20,737；獨立衛浴+小廚房；比MGV不含餐貴約13,756元"
+                        "note": "【衛浴】有（房內獨立衛浴＋迷你廚房）｜官網標示為「女子専用」；管理費含電費15,430+網路4,830+管理費20,737"
                   }
             ]
       },
@@ -546,6 +215,7 @@
             "female": false,
             "maleOnly": false,
             "meal": true,
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/cth/12193/",
             "commuteIzumi": "約 34 分鐘（步行 4 分至狛江站，搭小田急線至下北澤站 9 站，轉井之頭線至明大前站 1 站，再步行 5 分，約 11.3 公里）",
             "izumiMin": 34,
             "commuteSurugadai": "約 53 分鐘（步行 4 分至狛江站，搭小田急線至新宿站 15 站，轉 JR 中央線至御茶之水站 2 站，再步行 4 分，約 22.3 公里）",
@@ -558,7 +228,7 @@
                         "rent6mJpy": 489602,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446；衛浴分離獨立套房；比MGV不含餐貴約23,006元，比浜田山個室①貴約29,987元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446"
                   },
                   {
                         "id": "item-7",
@@ -567,7 +237,7 @@
                         "rent6mJpy": 519602,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446；衛浴分離獨立套房；比MGV不含餐貴約29,105元，比浜田山個室①貴約36,086元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446"
                   },
                   {
                         "id": "item-8",
@@ -576,7 +246,7 @@
                         "rent6mJpy": 549602,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446；衛浴分離獨立套房；比MGV不含餐貴約35,204元，比浜田山個室①貴約42,185元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜管理費含電費8,722+水費2,013+網路4,830+管理費27,446"
                   },
                   {
                         "id": "item-9",
@@ -585,7 +255,7 @@
                         "rent6mJpy": 621599,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理27,446；衛浴分離獨立套房；比MGV含餐貴約23,005元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)"
                   },
                   {
                         "id": "item-10",
@@ -594,7 +264,7 @@
                         "rent6mJpy": 651599,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理27,446；衛浴分離獨立套房；比MGV含餐貴約29,104元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)"
                   },
                   {
                         "id": "item-11",
@@ -603,7 +273,7 @@
                         "rent6mJpy": 681599,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理27,446；衛浴分離獨立套房；比MGV含餐貴約35,203元"
+                        "note": "【衛浴】有（衛浴分離獨立套房，バストイレ別）｜含早晚餐(半年+26,836元)"
                   }
             ]
       },
@@ -615,9 +285,10 @@
             "lng": 139.5855,
             "address": "東京都調布市若葉町1-26-1（京王線仙川站步行約7分）",
             "bath": false,
-            "female": false,
+            "female": true,
             "maleOnly": false,
-            "meal": false,
+            "meal": true,
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/cth/12032/",
             "commuteIzumi": "約 23 分鐘（步行 7 分至仙川站，搭京王線 5 站至明大前站，步行 5 分，約 6.9 公里）",
             "izumiMin": 23,
             "commuteSurugadai": "約 45 分鐘（步行 7 分至仙川站，搭京王線 14 站至神保町站，步行 7 分，約 17.6 公里）",
@@ -625,12 +296,12 @@
             "plans": [
                   {
                         "id": "item-12",
-                        "label": "官方最低月租估算（不含餐）",
+                        "label": "官方最低月租估算（不含餐／待確認含餐）",
                         "meal": false,
                         "rent6mJpy": 418200,
                         "fee6mJpy": 183660,
                         "initJpy": 252799,
-                        "note": "【衛浴】無（房內僅有迷你廚房，衛浴與廁所共用；館內除大浴場外另有 24 小時個人淋浴間）｜東京都調布市若葉町1-26-1；管理費含電8,722+網路4,830+管理費(國際版8,783/官方版23,786)；總計依國際版約NT$152,650、官方版約NT$173,752"
+                        "note": "【衛浴】無（房內僅有迷你廚房，衛浴與廁所共用；24H 個人淋浴間）｜官網標示為「女子専用」且僅提供食事込（含餐）方案，費用口徑待核對"
                   }
             ]
       },
@@ -644,7 +315,8 @@
             "bath": true,
             "female": true,
             "maleOnly": false,
-            "meal": false,
+            "meal": true,
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/snkt/13229/",
             "commuteIzumi": "約 21 分鐘（步行或騎腳踏車，沿和泉通り約 1.5 公里）",
             "izumiMin": 21,
             "commuteSurugadai": "約 41 分鐘（步行 10 分至方南町站，搭丸ノ内線至四ツ谷站轉中央線至御茶ノ水站，步行 4 分，約 13.3 公里）",
@@ -657,7 +329,7 @@
                         "rent6mJpy": 507000,
                         "fee6mJpy": 211559,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴、廁所與洗面台；設有女子專用樓層）｜東京都杉並区和泉1-38-12；管理費含電8,722+水2,013+網路4,830+管理費27,446；設有女子專用樓層；若含餐每月另加約22,000日圓(半年+26,836元)"
+                        "note": "【衛浴】有（房內附獨立衛浴、廁所與洗面台；女子專用樓層）｜官網有含餐/不含餐兩種方案（朝夕2食付）"
                   }
             ]
       },
@@ -672,9 +344,10 @@
             "female": false,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 61 分鐘（步行 9 分至平井站，搭 JR 中央・總武線至新宿站，轉京王線至明大前站，步行 5 分，約 21.7 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/ec/13295/",
+            "commuteIzumi": "約 61 分鐘",
             "izumiMin": 61,
-            "commuteSurugadai": "約 27 分鐘（步行 9 分至平井站，搭 JR 中央・總武線直達 6 站至御茶之水站，步行 4 分，約 8.5 公里）",
+            "commuteSurugadai": "約 27 分鐘",
             "surugadaiMin": 27,
             "plans": [
                   {
@@ -684,7 +357,7 @@
                         "rent6mJpy": 451800,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）"
                   },
                   {
                         "id": "item-15",
@@ -693,7 +366,7 @@
                         "rent6mJpy": 463802,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）"
                   },
                   {
                         "id": "item-16",
@@ -702,7 +375,7 @@
                         "rent6mJpy": 475799,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）"
                   },
                   {
                         "id": "item-17",
@@ -711,7 +384,7 @@
                         "rent6mJpy": 583802,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）｜含早晚餐"
                   },
                   {
                         "id": "item-18",
@@ -720,7 +393,7 @@
                         "rent6mJpy": 595799,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）｜含早晚餐"
                   },
                   {
                         "id": "item-19",
@@ -729,7 +402,7 @@
                         "rent6mJpy": 607801,
                         "fee6mJpy": 217560,
                         "initJpy": 263797,
-                        "note": "【衛浴】有（房內附獨立衛浴且乾濕／浴廁分離，バス・トイレ別＋迷你廚房）｜含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；衛浴分離獨立套房+迷你廚房"
+                        "note": "【衛浴】有（乾濕/浴廁分離＋迷你廚房）｜含早晚餐"
                   }
             ]
       },
@@ -744,9 +417,10 @@
             "female": true,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 40 分鐘（步行 11 分至赤坂見附站，搭丸ノ内線 5 站至新宿站，轉京王線 2 站至明大前站，步行 5 分，約 10.7 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/ec/13354/",
+            "commuteIzumi": "約 40 分鐘",
             "izumiMin": 40,
-            "commuteSurugadai": "約 29 分鐘（步行 11 分至赤坂見附站，搭丸ノ内線直達 7 站至御茶之水站，步行 5 分，約 7.1 公里）",
+            "commuteSurugadai": "約 29 分鐘",
             "surugadaiMin": 29,
             "plans": [
                   {
@@ -756,7 +430,7 @@
                         "rent6mJpy": 509400,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）"
                   },
                   {
                         "id": "item-21",
@@ -765,7 +439,7 @@
                         "rent6mJpy": 539400,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）"
                   },
                   {
                         "id": "item-22",
@@ -774,7 +448,7 @@
                         "rent6mJpy": 593399,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）"
                   },
                   {
                         "id": "item-23",
@@ -783,7 +457,7 @@
                         "rent6mJpy": 641402,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）｜含早晚餐"
                   },
                   {
                         "id": "item-24",
@@ -792,7 +466,7 @@
                         "rent6mJpy": 671402,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）｜含早晚餐"
                   },
                   {
                         "id": "item-25",
@@ -801,7 +475,7 @@
                         "rent6mJpy": 725401,
                         "fee6mJpy": 217560,
                         "initJpy": 313797,
-                        "note": "【衛浴】有（房內附 3 點式一體衛浴，ユニットバス＋迷你廚房，女性專用）｜女性專用；含早晚餐(半年+26,836元)；管理費含電8,722+水2,013+網4,830+管理28,665；3點式一體衛浴+迷你廚房"
+                        "note": "【衛浴】有（3點式一體衛浴＋迷你廚房，女性專用）｜含早晚餐"
                   }
             ]
       },
@@ -816,9 +490,10 @@
             "female": true,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 32 分鐘（步行 6 分至武蔵野台站，搭京王線經調布站至明大前站，步行 5 分，約 14.3 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/cth/13364/",
+            "commuteIzumi": "約 32 分鐘",
             "izumiMin": 32,
-            "commuteSurugadai": "約 52 分鐘（步行 6 分至武蔵野台站，搭京王線經調布站至新宿站，轉 JR 中央線至御茶之水站，步行 4 分，約 27.6 公里）",
+            "commuteSurugadai": "約 52 分鐘",
             "surugadaiMin": 52,
             "plans": [
                   {
@@ -828,7 +503,7 @@
                         "rent6mJpy": 483601,
                         "fee6mJpy": 109862,
                         "initJpy": 222799,
-                        "note": "【衛浴】無（房內無衛浴，設有公共大浴場 18:30～00:00；陽台、Aタイプ洋室13.16㎡）｜東京都府中市白糸台4-51-13；京王線「武蔵野台」站步行3分、西武多摩川線「白糸台」站步行10分；留學生料金含早晚餐；管理費含管理費8,783+電費8,722+網路4,830"
+                        "note": "【衛浴】無（公共大浴場，女性專用）｜含早晚餐"
                   }
             ]
       },
@@ -843,9 +518,10 @@
             "female": false,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 54 分鐘（步行至国分寺站，搭 JR 中央線至吉祥寺站 5 站，轉井之頭線至明大前站 3 站，再步行 5 分，約 18.2 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/snkt/13517/",
+            "commuteIzumi": "約 54 分鐘",
             "izumiMin": 54,
-            "commuteSurugadai": "約 49 分鐘（步行至国分寺站，搭 JR 中央線快速直達 5 站至御茶之水站，再步行 4 分，約 30.2 公里）",
+            "commuteSurugadai": "約 49 分鐘",
             "surugadaiMin": 49,
             "plans": [
                   {
@@ -855,7 +531,7 @@
                         "rent6mJpy": 453000,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴，2026年翻新）"
                   },
                   {
                         "id": "item-29",
@@ -864,7 +540,7 @@
                         "rent6mJpy": 483000,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴，2026年翻新）"
                   },
                   {
                         "id": "item-31",
@@ -873,7 +549,7 @@
                         "rent6mJpy": 513000,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴，2026年翻新）"
                   },
                   {
                         "id": "item-28",
@@ -882,7 +558,7 @@
                         "rent6mJpy": 585002,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜含早晚餐(半年+26,836元)；東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴）｜含早晚餐"
                   },
                   {
                         "id": "item-30",
@@ -891,7 +567,7 @@
                         "rent6mJpy": 615002,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜含早晚餐(半年+26,836元)；東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴）｜含早晚餐"
                   },
                   {
                         "id": "item-32",
@@ -900,7 +576,7 @@
                         "rent6mJpy": 645002,
                         "fee6mJpy": 192661,
                         "initJpy": 273797,
-                        "note": "【衛浴】有（房內附ユニットバス／浴廁一體獨立衛浴，陽台；2026年翻新開幕）｜含早晚餐(半年+26,836元)；東京都国分寺市本多2-4-1；JR中央線(快速)・西武国分寺線「国分寺」站步行約7分；管理費含管理費25,616+水道光熱費(電費)8,722+網路4,830"
+                        "note": "【衛浴】有（浴廁一體獨立衛浴）｜含早晚餐"
                   }
             ]
       },
@@ -915,9 +591,10 @@
             "female": true,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 52 分鐘（步行至国分寺站，搭 JR 中央線 5 站至吉祥寺站，轉井之頭線 3 站至明大前站，步行 5 分，約 18.2 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/snkt/13206/",
+            "commuteIzumi": "約 52 分鐘",
             "izumiMin": 52,
-            "commuteSurugadai": "約 49 分鐘（步行至国分寺站，搭 JR 中央線快速直達 5 站至御茶之水站，步行 4 分，約 30.2 公里）",
+            "commuteSurugadai": "約 49 分鐘",
             "surugadaiMin": 49,
             "plans": [
                   {
@@ -927,7 +604,7 @@
                         "rent6mJpy": 295199,
                         "fee6mJpy": 138662,
                         "initJpy": 158800,
-                        "note": "【衛浴】無（合租型 Share House，房內無衛浴；設有公共大浴池 17:30～23:00；4樓為女性專屬樓層；Aタイプ洋室9.72㎡、附雙門冰箱）｜東京都国分寺市本多5-9-5；JR中央線(快速)「国分寺」站步行約8分；已翻新、不提供餐點；管理費含管理費14,638+電費(水電費)8,722+網路4,830"
+                        "note": "【衛浴】無（Share House，4F 女子專用）"
                   },
                   {
                         "id": "item-34",
@@ -936,7 +613,7 @@
                         "rent6mJpy": 325199,
                         "fee6mJpy": 138662,
                         "initJpy": 158800,
-                        "note": "【衛浴】無（合租型 Share House，房內無衛浴；設有公共大浴池 17:30～23:00；4樓為女性專屬樓層；Aタイプ洋室9.72㎡、附雙門冰箱）｜東京都国分寺市本多5-9-5；JR中央線(快速)「国分寺」站步行約8分；已翻新、不提供餐點；管理費含管理費14,638+電費(水電費)8,722+網路4,830"
+                        "note": "【衛浴】無（Share House，4F 女子專用）"
                   },
                   {
                         "id": "item-35",
@@ -945,7 +622,7 @@
                         "rent6mJpy": 343202,
                         "fee6mJpy": 138662,
                         "initJpy": 158800,
-                        "note": "【衛浴】無（合租型 Share House，房內無衛浴；設有公共大浴池 17:30～23:00；4樓為女性專屬樓層；Aタイプ洋室9.72㎡、附雙門冰箱）｜東京都国分寺市本多5-9-5；JR中央線(快速)「国分寺」站步行約8分；已翻新、不提供餐點；管理費含管理費14,638+電費(水電費)8,722+網路4,830"
+                        "note": "【衛浴】無（Share House，4F 女子專用）"
                   }
             ]
       },
@@ -960,9 +637,10 @@
             "female": true,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 72 分鐘（步行至綾瀬站，搭千代田線至代々木上原站轉小田急線至下北澤站，再轉井之頭線至明大前站，步行 5 分，約 26.9 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/uk/12002/",
+            "commuteIzumi": "約 72 分鐘",
             "izumiMin": 72,
-            "commuteSurugadai": "約 42 分鐘（步行至綾瀬站，搭千代田線直達 7 站至新御茶之水站，步行 8 分，約 13.1 公里）",
+            "commuteSurugadai": "約 42 分鐘",
             "surugadaiMin": 42,
             "plans": [
                   {
@@ -972,7 +650,7 @@
                         "rent6mJpy": 483601,
                         "fee6mJpy": 109862,
                         "initJpy": 222799,
-                        "note": "【衛浴】無（房內無衛浴，設有公共大浴場 18:30～00:00 及女性專屬梳妝室／放鬆室；Aタイプ洋室 8.10～12.96㎡）｜東京都葛飾区小菅2-13-20；JR常磐線各站停車「綾瀬」站步行約12分、京成本線「堀切菖蒲園」站步行約10分；提供健康 Leiごはん（早晚餐）；管理費含管理費8,783+電費8,722+網路4,830"
+                        "note": "【衛浴】無（公共大浴場，女性專用）｜含早晚餐"
                   }
             ]
       },
@@ -982,14 +660,15 @@
             "type": "share",
             "lat": 35.8756,
             "lng": 139.7444,
-            "address": "埼玉県川口市東川口（JR武藏野線／埼玉高速鐵道東川口站周邊）",
+            "address": "埼玉県川口市東川口（JR武藏野線東川口站周邊）",
             "bath": false,
             "female": true,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 74 分鐘（步行至東川口站，搭武藏野線至武藏浦和站轉埼京線至新宿站，再轉京王線至明大前站，步行 5 分，約 36.8 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/uok/12049/",
+            "commuteIzumi": "約 74 分鐘",
             "izumiMin": 74,
-            "commuteSurugadai": "約 60 分鐘（步行至東川口站，搭埼玉高速鐵道至後樂園站轉丸之內線至御茶之水站，步行 5 分，約 25.0 公里）",
+            "commuteSurugadai": "約 60 分鐘",
             "surugadaiMin": 60,
             "plans": [
                   {
@@ -999,7 +678,7 @@
                         "rent6mJpy": 300000,
                         "fee6mJpy": 120900,
                         "initJpy": 152799,
-                        "note": "【衛浴】共用（Share House 型態，房內無衛浴，設有共用設備與 24H 寮母常駐管理；Aタイプ洋室 9.72㎡）｜埼玉県川口市東川口2-16-9；JR武蔵野線「東川口」站步行約8分；2021年春季全面翻新；晚餐完全預約制另計；管理費含管理費15,857+水電8,722（頁面未另列通信設備費）"
+                        "note": "【衛浴】共用（Share House，女性專用）"
                   }
             ]
       },
@@ -1014,9 +693,10 @@
             "female": true,
             "maleOnly": false,
             "meal": true,
-            "commuteIzumi": "約 64 分鐘（步行至志村坂上站，搭都営三田線至神保町站轉都営新宿線至明大前站，步行 5 分，約 23.0 公里）",
+            "officialUrl": "https://dormy-ac.com/placehall/shutoken/iik/13349/",
+            "commuteIzumi": "約 64 分鐘",
             "izumiMin": 64,
-            "commuteSurugadai": "約 40 分鐘（步行至志村坂上站，搭都営三田線直達 11 站至神保町站，步行 7 分，約 12.6 公里）",
+            "commuteSurugadai": "約 40 分鐘",
             "surugadaiMin": 40,
             "plans": [
                   {
@@ -1026,7 +706,7 @@
                         "rent6mJpy": 469798,
                         "fee6mJpy": 216660,
                         "initJpy": 293797,
-                        "note": "【衛浴】有（乾濕分離 バス・トイレ別，附迷你廚房/瓦斯爐與陽台；Cタイプ洋室 21.00㎡）｜東京都板橋区前野町1-26-6；都営三田線「本蓮沼」站步行約9分、東武東上線「ときわ台」站步行約15分（騎車約5分）；1F為基準，2~3F每月+2,000日圓(半年+約2,440元)、4~5F每月+4,000日圓(半年+約4,879元)；管理費含管理費23,786+水電15,430+網路4,830；不含餐方案可單餐計費（早餐473円、晚餐869円）"
+                        "note": "【衛浴】有（乾濕分離＋迷你廚房，女性專用）"
                   },
                   {
                         "id": "item-40",
@@ -1035,7 +715,7 @@
                         "rent6mJpy": 601800,
                         "fee6mJpy": 216660,
                         "initJpy": 293797,
-                        "note": "【衛浴】有（乾濕分離 バス・トイレ別，附迷你廚房/瓦斯爐與陽台；Cタイプ洋室 21.00㎡）｜東京都板橋区前野町1-26-6；都営三田線「本蓮沼」站步行約9分、東武東上線「ときわ台」站步行約15分（騎車約5分）；1F為基準，2~3F每月+2,000日圓(半年+約2,440元)、4~5F每月+4,000日圓(半年+約4,879元)；管理費含管理費23,786+水電15,430+網路4,830；含平日與週六早晚餐"
+                        "note": "【衛浴】有（乾濕分離＋迷你廚房，女性專用）｜含早晚餐"
                   }
             ]
       },
@@ -1050,9 +730,10 @@
             "female": true,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 38 分鐘（由九品仏站搭大井町線至自由が丘站，轉東横線至渋谷站，再轉井之頭線至明大前站，步行 5 分，約 13.5 公里；含步行至車站約 41 分鐘）",
+            "officialUrl": "https://www.interwhao.co.jp/g_jiyu.html",
+            "commuteIzumi": "約 38 分鐘",
             "izumiMin": 38,
-            "commuteSurugadai": "約 47 分鐘（由九品仏站搭大井町線至二子玉川站，轉田園都市線直通神保町站，步行 7 分，約 20.5 公里；含步行至車站約 50 分鐘）",
+            "commuteSurugadai": "約 47 分鐘",
             "surugadaiMin": 47,
             "plans": [
                   {
@@ -1062,7 +743,7 @@
                         "rent6mJpy": 287998,
                         "fee6mJpy": 120000,
                         "initJpy": 30000,
-                        "note": "【衛浴】無（Share House 型態，全11室共用：淋浴2間、浴缸1間、每層樓免治馬桶；房內附冷氣、冰箱、床、桌椅、全身鏡）｜東京都世田谷区等々力5丁目；東急大井町線「九品仏」站步行3分、東急東横線「自由が丘」站步行15分；全館禁菸、入口門禁；最低契約期間3個月（適合單學期交換）；共益費已含水電瓦斯網路；最低價房型為4畳42,000日圓/月（目前無空室）"
+                        "note": "【衛浴】無（Share House，女性專用）"
                   },
                   {
                         "id": "item-42",
@@ -1071,7 +752,7 @@
                         "rent6mJpy": 306001,
                         "fee6mJpy": 120000,
                         "initJpy": 30000,
-                        "note": "【衛浴】無（Share House 型態，全11室共用：淋浴2間、浴缸1間、每層樓免治馬桶；房內附冷氣、冰箱、床、桌椅、全身鏡）｜東京都世田谷区等々力5丁目；東急大井町線「九品仏」站步行3分、東急東横線「自由が丘」站步行15分；全館禁菸、入口門禁；最低契約期間3個月（適合單學期交換）；共益費已含水電瓦斯網路；2樓4.5畳空室"
+                        "note": "【衛浴】無（Share House，女性專用）"
                   }
             ]
       },
@@ -1086,9 +767,10 @@
             "female": false,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 53 分鐘（步行至富士見台站 → 西武池袋線至練馬站 → 都營大江戶線至新宿站 → 京王新線至明大前站 → 步行 5 分，約 17.2 公里）",
+            "officialUrl": "https://e-guesthouse.com/eng/nerima/",
+            "commuteIzumi": "約 53 分鐘",
             "izumiMin": 53,
-            "commuteSurugadai": "約 43 分鐘（步行至富士見台站 → 西武池袋線至池袋站 → 丸之內線至御茶之水站 → 步行 5 分，約 15.7 公里）",
+            "commuteSurugadai": "約 43 分鐘",
             "surugadaiMin": 43,
             "plans": [
                   {
@@ -1098,7 +780,7 @@
                         "rent6mJpy": 342002,
                         "fee6mJpy": 90000,
                         "initJpy": 46498,
-                        "note": "【衛浴】無（共用衛浴與館內設備；房內有基本家具與床架，但不含床墊，需自備或另租）｜東京都練馬区貫井3-27-10；西武池袋線「富士見台」站步行約5分；全179室；電費每月超過160 kWh另計實費；若加租6個月棉被/寢具（15,500日圓，約NT$3,151），半年總計約494,000日圓（約NT$100,430）、月均約NT$16,738"
+                        "note": "【衛浴】無（共用衛浴）"
                   }
             ]
       },
@@ -1113,9 +795,10 @@
             "female": false,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 45～50 分鐘（步行 7 分至田原町站 → 銀座線至澀谷站 → 轉井之頭線至明大前站 → 步行 5 分）",
+            "officialUrl": "",
+            "commuteIzumi": "約 45～50 分鐘",
             "izumiMin": 45,
-            "commuteSurugadai": "約 25～30 分鐘（步行 7 分至田原町站 → 銀座線至神田站轉 JR 中央線至御茶之水站，或淺草站搭 TX 至秋葉原轉乘，步行 4 分）",
+            "commuteSurugadai": "約 25～30 分鐘",
             "surugadaiMin": 25,
             "plans": [
                   {
@@ -1125,7 +808,7 @@
                         "rent6mJpy": 846931,
                         "fee6mJpy": 0,
                         "initJpy": 123689,
-                        "note": "【衛浴】有（1R 獨立套房 26.35㎡ / 5F；Semi-Double 120×200cm×1、無沙發、有陽台、有電梯）｜期間：2027/03/21-08/18（151天，可入住日2027-03-06）；地址：2-1-7, Matsugaya, Taito-ku, Tokyo；交通：淺草站(TX)步行6分/田原町站(銀座線)步行7分；2022/12完工，有電梯、朝北陽台、Wi-Fi(2.4GHz 1Gbps)+有線網孔、可養1隻寵物、無電視/吹風機；周邊有工程(2026/10/23-2027/08/28)日間可能有噪音震動；免保證人；信中未明確回覆住民票與水電是否全包。月租標準價¥171,600/月；一次付清簽約應付¥970,620（平均每日¥6,428；實際151天/約5個月均約NT$39,465）。"
+                        "note": "【衛浴】有（1R 獨立套房 26.35㎡，151天方案）"
                   },
                   {
                         "id": "item-45",
@@ -1134,7 +817,7 @@
                         "rent6mJpy": 889277,
                         "fee6mJpy": 0,
                         "initJpy": 127924,
-                        "note": "【衛浴】有（1R 獨立套房 26.35㎡ / 5F；Semi-Double 120×200cm×1、無沙發、有陽台、有電梯）｜期間：2027/03/21-08/18（151天，可入住日2027-03-06）；地址：2-1-7, Matsugaya, Taito-ku, Tokyo；交通：淺草站(TX)步行6分/田原町站(銀座線)步行7分；2022/12完工，有電梯、朝北陽台、Wi-Fi(2.4GHz 1Gbps)+有線網孔、可養1隻寵物、無電視/吹風機；周邊有工程(2026/10/23-2027/08/28)日間可能有噪音震動；免保證人；信中未明確回覆住民票與水電是否全包。月租標準價¥180,180/月；簽約首期應付¥372,041（前2個月租金¥244,115+服務費¥88,927+清潔費¥38,999）；財力證明門檻：需顯示兩倍總租金¥1,778,552（約US$10,985）；平均每日¥6,736（實際151天/約5個月均約NT$41,359）。"
+                        "note": "【衛浴】有（1R 獨立套房 26.35㎡，151天方案）"
                   }
             ]
       },
@@ -1149,9 +832,10 @@
             "female": false,
             "maleOnly": false,
             "meal": false,
-            "commuteIzumi": "約 42～48 分鐘（步行 3 分至千石站 → 都營三田線至神保町站 → 轉都營新宿線至明大前站 → 步行 5 分；或由巢鴨站搭山手線至新宿轉京王線）",
+            "officialUrl": "",
+            "commuteIzumi": "約 42～48 分鐘",
             "izumiMin": 42,
-            "commuteSurugadai": "約 18～22 分鐘（步行 3 分至千石站 → 都營三田線直達 4 站至神保町站 → 步行 7 分）",
+            "commuteSurugadai": "約 18～22 分鐘",
             "surugadaiMin": 18,
             "plans": [
                   {
@@ -1161,7 +845,7 @@
                         "rent6mJpy": 863217,
                         "fee6mJpy": 0,
                         "initJpy": 126070,
-                        "note": "【衛浴】有（1R 獨立套房 25.13㎡ / 3F；Semi-Double 120×200cm×1、有 2P 雙人沙發、無陽台、無電梯）｜期間：2027/03/21-08/18（151天，可入住日2027-03-06）；地址：4-39-8, Sengoku, Bunkyo-ku, Tokyo；交通：千石站(都營三田線)步行3分/巢鴨站(JR山手線)步行9分(到大手町約10分)；2020/02完工，文教區治安佳安靜，旁有新公寓工程預計2027/02/26完工；無電梯(僅樓梯)、無陽台、有2P雙人沙發、Wi-Fi(2.4GHz 44Mbps)+有線網孔、可養1隻寵物、無電視/吹風機；免保證人；信中未明確回覆住民票與水電是否全包。月租標準價¥174,900/月；一次付清簽約應付¥989,286（平均每日¥6,552；實際151天/約5個月均約NT$40,224）。"
+                        "note": "【衛浴】有（1R 獨立套房 25.13㎡，151天方案）"
                   },
                   {
                         "id": "item-47",
@@ -1170,292 +854,98 @@
                         "rent6mJpy": 906375,
                         "fee6mJpy": 0,
                         "initJpy": 130389,
-                        "note": "【衛浴】有（1R 獨立套房 25.13㎡ / 3F；Semi-Double 120×200cm×1、有 2P 雙人沙發、無陽台、無電梯）｜期間：2027/03/21-08/18（151天，可入住日2027-03-06）；地址：4-39-8, Sengoku, Bunkyo-ku, Tokyo；交通：千石站(都營三田線)步行3分/巢鴨站(JR山手線)步行9分(到大手町約10分)；2020/02完工，文教區治安佳安靜，旁有新公寓工程預計2027/02/26完工；無電梯(僅樓梯)、無陽台、有2P雙人沙發、Wi-Fi(2.4GHz 44Mbps)+有線網孔、可養1隻寵物、無電視/吹風機；免保證人；信中未明確回覆住民票與水電是否全包。月租標準價¥183,645/月；簽約首期應付¥379,195（前2個月租金¥248,809+服務費¥90,637+清潔費¥39,749）；財力證明門檻：需顯示兩倍總租金¥1,812,754（約US$11,196）；平均每日¥6,866（實際151天/約5個月均約NT$42,155）。"
+                        "note": "【衛浴】有（1R 獨立套房 25.13㎡，151天方案）"
                   }
             ]
       }
 ];
-
-    let rate = 0.2033;
-    let activeFilter = "all";
-    let activeSort = "price-asc";
-    let selectedId = null;
-    let selectedPlanByHousing = {};
-    let mapInstance = null;
-    let markers = {};
-    let polylines = [];
-
-    window.gm_authFailure = function() {
-      document.getElementById("fallback-banner").classList.add("show");
-    };
-
-    function fmtTwd(jpy) {
-      return "NT$ " + Math.round(jpy * rate).toLocaleString("zh-TW");
-    }
-    function fmtJpy(jpy) {
-      return "¥ " + Math.round(jpy).toLocaleString("en-US");
-    }
-    function planTotalJpy(p) {
-      return p.rent6mJpy + p.fee6mJpy + p.initJpy;
-    }
-    function minTotalJpy(h) {
-      return Math.min(...h.plans.map(planTotalJpy));
-    }
-    function maxTotalJpy(h) {
-      return Math.max(...h.plans.map(planTotalJpy));
-    }
-    function getSelectedPlan(h) {
-      const savedId = selectedPlanByHousing[h.id];
-      return h.plans.find(p => p.id === savedId) || h.plans[0];
-    }
-
-    function updateFilterCounts() {
-      const allBtn = document.querySelector('#filter-chips .chip[data-filter="all"]');
-      if (allBtn) allBtn.textContent = `全部物件 (${HOUSINGS.length})`;
-    }
-
+    let rate = 0.2033, activeFilter = "all", activeSort = "price-asc", selectedId = null, selectedPlanByHousing = {}, mapInstance = null, polylines = [];
+    window.gm_authFailure = () => document.getElementById("fallback-banner").classList.add("show");
+    const fmtTwd = jpy => "NT$ " + Math.round(jpy * rate).toLocaleString("zh-TW");
+    const fmtJpy = jpy => "¥ " + Math.round(jpy).toLocaleString("en-US");
+    const planTotalJpy = p => p.rent6mJpy + p.fee6mJpy + p.initJpy;
+    const minTotalJpy = h => Math.min(...h.plans.map(planTotalJpy));
+    const maxTotalJpy = h => Math.max(...h.plans.map(planTotalJpy));
+    const getSelectedPlan = h => h.plans.find(p => p.id === selectedPlanByHousing[h.id]) || h.plans[0];
     function getFiltered() {
       let arr = HOUSINGS.filter(h => {
-        const minTwd = minTotalJpy(h) * rate;
         if (activeFilter === "bath") return h.bath;
         if (activeFilter === "female") return h.female;
         if (activeFilter === "share") return h.type === "share";
-        if (activeFilter === "under15") return minTwd <= 150000;
+        if (activeFilter === "under15") return minTotalJpy(h) * rate <= 150000;
         return true;
       });
-      arr.sort((a, b) => {
-        if (activeSort === "price-asc") return minTotalJpy(a) - minTotalJpy(b);
-        if (activeSort === "price-desc") return maxTotalJpy(b) - maxTotalJpy(a);
-        if (activeSort === "surugadai-asc") return a.surugadaiMin - b.surugadaiMin;
-        if (activeSort === "izumi-asc") return a.izumiMin - b.izumiMin;
-        return 0;
-      });
+      arr.sort((a, b) => activeSort === "price-asc" ? minTotalJpy(a) - minTotalJpy(b) : activeSort === "price-desc" ? maxTotalJpy(b) - maxTotalJpy(a) : activeSort === "surugadai-asc" ? a.surugadaiMin - b.surugadaiMin : a.izumiMin - b.izumiMin);
       return arr;
     }
-
     function renderList() {
-      updateFilterCounts();
-      const listEl = document.getElementById("housing-list");
       const items = getFiltered();
       document.getElementById("count-label").textContent = `顯示 ${items.length} 間物件（共 ${HOUSINGS.reduce((s,h)=>s+h.plans.length,0)} 個方案）`;
+      const listEl = document.getElementById("housing-list");
       listEl.innerHTML = "";
-
       items.forEach(h => {
-        const minT = minTotalJpy(h);
-        const maxT = maxTotalJpy(h);
-        const priceText = minT === maxT ? fmtTwd(minT) : `${fmtTwd(minT)} ~ ${fmtTwd(maxT)}`;
-        const subText = h.plans.length > 1 ? `${h.plans.length} 種方案・半年合計` : `1 種方案・半年合計`;
+        const minT = minTotalJpy(h), maxT = maxTotalJpy(h);
         const card = document.createElement("div");
         card.className = "card" + (h.id === selectedId ? " active" : "");
-        card.innerHTML = `
-          <div class="card-top">
-            <div class="card-name">${h.name}</div>
-            <div class="card-price">
-              <div class="twd">${priceText}</div>
-              <div class="sub">${subText}</div>
-            </div>
-          </div>
-          <div class="badges">
-            ${h.bath ? '<span class="badge bath">獨立衛浴</span>' : ''}
-            ${h.female ? '<span class="badge female">女性專用/樓層</span>' : ''}
-            ${h.maleOnly ? '<span class="badge share">男性專用</span>' : ''}
-            ${h.type === "share" ? '<span class="badge share">Share House</span>' : ''}
-            ${h.meal ? '<span class="badge meal">含餐選項</span>' : ''}
-          </div>
-          <div class="commute-row">
-            <span>🔵 駿河台 ${h.commuteSurugadai}</span>
-            <span>🔴 和泉 ${h.commuteIzumi}</span>
-          </div>
-        `;
-        card.addEventListener("click", () => selectHousing(h.id));
+        card.innerHTML = `<div class="card-top"><div class="card-name">${h.name}</div><div class="card-price"><div class="twd">${minT === maxT ? fmtTwd(minT) : `${fmtTwd(minT)} ~ ${fmtTwd(maxT)}`}</div><div class="sub">${h.plans.length} 種方案・半年合計</div></div></div><div class="badges">${h.bath?'<span class="badge bath">獨立衛浴</span>':''}${h.female?'<span class="badge female">女性專用/樓層</span>':''}${h.type==="share"?'<span class="badge share">Share House</span>':''}${h.meal?'<span class="badge meal">含餐選項</span>':''}</div><div class="commute-row"><span>🔵 駿河台 ${h.commuteSurugadai}</span><span>🔴 和泉 ${h.commuteIzumi}</span></div>`;
+        card.onclick = () => selectHousing(h.id);
         listEl.appendChild(card);
       });
     }
-
     function openDetail(h) {
-      const p = getSelectedPlan(h);
+      const p = getSelectedPlan(h), tot = planTotalJpy(p);
       document.getElementById("d-name").textContent = h.name;
-      const bEl = document.getElementById("d-badges");
-      bEl.innerHTML = `
-        ${h.bath ? '<span class="badge bath">獨立衛浴</span>' : '<span class="badge">共用衛浴</span>'}
-        ${h.female ? '<span class="badge female">女性專用/樓層</span>' : ''}
-        ${h.maleOnly ? '<span class="badge share">男性專用</span>' : ''}
-        ${h.type === "share" ? '<span class="badge share">Share House</span>' : ''}
-        ${p.meal ? '<span class="badge meal">含餐方案</span>' : ''}
-      `;
+      document.getElementById("d-badges").innerHTML = `${h.bath?'<span class="badge bath">獨立衛浴</span>':'<span class="badge">共用衛浴</span>'}${h.female?'<span class="badge female">女性專用/樓層</span>':''}${h.type==="share"?'<span class="badge share">Share House</span>':''}${p.meal?'<span class="badge meal">含餐方案</span>':''}`;
       document.getElementById("d-address").textContent = h.address;
-      document.getElementById("d-commute").innerHTML = `
-        <div>🔵 <b>駿河台校區</b>：${h.commuteSurugadai}</div>
-        <div>🔴 <b>和泉校區</b>：${h.commuteIzumi}</div>
-      `;
-
-      const planOptions = h.plans.map((pl, idx) =>
-        `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>${idx + 1}. ${pl.label}（${fmtTwd(planTotalJpy(pl))}）</option>`
-      ).join('');
-
-      const tot = planTotalJpy(p);
-      document.getElementById("d-costs").innerHTML = `
-        <div style="grid-column:1/-1;margin-bottom:6px;">
-          <select id="plan-select" style="width:100%;padding:6px 8px;border-radius:6px;border:1px solid #93c5fd;background:#eff6ff;font-size:0.78rem;font-weight:600;">
-            ${planOptions}
-          </select>
-        </div>
-        <span>房租（6個月）</span><span>${fmtJpy(p.rent6mJpy)}（${fmtTwd(p.rent6mJpy)}）</span>
-        <span>管理／共益／雜費（6個月）</span><span>${fmtJpy(p.fee6mJpy)}（${fmtTwd(p.fee6mJpy)}）</span>
-        <span>入住手續費（一次性）</span><span>${fmtJpy(p.initJpy)}（${fmtTwd(p.initJpy)}）</span>
-        <span class="total">6 個月總計</span><span class="total">${fmtTwd(tot)}（${fmtJpy(tot)}）</span>
-        <span>平均每月（含手續費）</span><span>${fmtTwd(tot / 6)}</span>
-      `;
-      document.getElementById("plan-select").addEventListener("change", (e) => {
-        selectedPlanByHousing[h.id] = e.target.value;
-        openDetail(h);
-      });
-
+      document.getElementById("d-commute").innerHTML = `<div>🔵 <b>駿河台校區</b>：${h.commuteSurugadai}</div><div>🔴 <b>和泉校區</b>：${h.commuteIzumi}</div>`;
+      const planOptions = h.plans.map((pl, idx) => `<option value="${pl.id}" ${pl.id===p.id?'selected':''}>${idx+1}. ${pl.label}（${fmtTwd(planTotalJpy(pl))}）</option>`).join('');
+      document.getElementById("d-costs").innerHTML = `<div style="grid-column:1/-1;margin-bottom:6px;"><select id="plan-select" style="width:100%;padding:6px 8px;">${planOptions}</select></div><span>房租（6個月）</span><span>${fmtJpy(p.rent6mJpy)}（${fmtTwd(p.rent6mJpy)}）</span><span>管理／共益／雜費（6個月）</span><span>${fmtJpy(p.fee6mJpy)}（${fmtTwd(p.fee6mJpy)}）</span><span>入住手續費（一次性）</span><span>${fmtJpy(p.initJpy)}（${fmtTwd(p.initJpy)}）</span><span class="total">6 個月總計</span><span class="total">${fmtTwd(tot)}（${fmtJpy(tot)}）</span>`;
+      document.getElementById("plan-select").onchange = e => { selectedPlanByHousing[h.id] = e.target.value; openDetail(h); };
       document.getElementById("d-note").textContent = p.note;
-
       const originEnc = encodeURIComponent(`${h.lat},${h.lng}`);
       const suruEnc = encodeURIComponent("明治大学 駿河台キャンパス");
       const izumiEnc = encodeURIComponent("明治大学 和泉キャンパス");
-      document.getElementById("d-links").innerHTML = `
-        <a class="nav-btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${originEnc}">📍 在 Google 地圖查看位置</a>
-        <a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${suruEnc}&travelmode=transit">🚃 導航至駿河台校區（大眾運輸）</a>
-        <a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${izumiEnc}&travelmode=transit">🚃 導航至和泉校區（大眾運輸）</a>
-      `;
+      const officialBtn = h.officialUrl
+        ? `<a class="nav-btn" target="_blank" rel="noopener" href="${h.officialUrl}">🔗 查看官方物件頁</a>`
+        : '';
+      document.getElementById("d-links").innerHTML = `${officialBtn}<a class="nav-btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${originEnc}">📍 在 Google 地圖查看位置</a><a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${suruEnc}&travelmode=transit">🚃 導航至駿河台校區（大眾運輸）</a><a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${izumiEnc}&travelmode=transit">🚃 導航至和泉校區（大眾運輸）</a>`;
       document.getElementById("detail-panel").classList.add("open");
     }
-
-    function clearLines() {
-      polylines.forEach(p => p.setMap(null));
-      polylines = [];
-    }
-
+    function clearLines() { polylines.forEach(p => p.setMap(null)); polylines = []; }
     function selectHousing(id) {
       selectedId = id;
       const h = HOUSINGS.find(x => x.id === id);
       if (!h) return;
-      renderList();
-      openDetail(h);
-
+      renderList(); openDetail(h);
       if (mapInstance && window.google && google.maps) {
-        clearLines();
-        mapInstance.panTo({ lat: h.lat, lng: h.lng });
-        mapInstance.setZoom(13);
-
-        const lineSuru = new google.maps.Polyline({
-          path: [{ lat: h.lat, lng: h.lng }, { lat: CAMPUSES.surugadai.lat, lng: CAMPUSES.surugadai.lng }],
-          geodesic: true,
-          strokeColor: "#2563eb",
-          strokeOpacity: 0,
-          icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, scale: 3 }, offset: "0", repeat: "14px" }],
-          map: mapInstance
-        });
-        const lineIzumi = new google.maps.Polyline({
-          path: [{ lat: h.lat, lng: h.lng }, { lat: CAMPUSES.izumi.lat, lng: CAMPUSES.izumi.lng }],
-          geodesic: true,
-          strokeColor: "#dc2626",
-          strokeOpacity: 0,
-          icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, scale: 3 }, offset: "0", repeat: "14px" }],
-          map: mapInstance
-        });
-        polylines.push(lineSuru, lineIzumi);
+        clearLines(); mapInstance.panTo({ lat: h.lat, lng: h.lng }); mapInstance.setZoom(13);
+        polylines.push(
+          new google.maps.Polyline({ path: [{ lat: h.lat, lng: h.lng }, CAMPUSES.surugadai], geodesic: true, strokeColor: "#2563eb", map: mapInstance }),
+          new google.maps.Polyline({ path: [{ lat: h.lat, lng: h.lng }, CAMPUSES.izumi], geodesic: true, strokeColor: "#dc2626", map: mapInstance })
+        );
       }
     }
-
-async function initApp() {
+    async function initApp() {
       try {
         const gmapEl = document.getElementById("gmap");
         await customElements.whenDefined("gmp-map");
         mapInstance = gmapEl.innerMap;
-
         const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
-
         Object.values(CAMPUSES).forEach((c, idx) => {
-          const pin = new PinElement({
-            background: idx === 0 ? "#2563eb" : "#dc2626",
-            borderColor: "#ffffff",
-            glyphColor: "#ffffff",
-            scale: 1.15
-          });
-          new AdvancedMarkerElement({
-            map: mapInstance,
-            position: { lat: c.lat, lng: c.lng },
-            title: c.name,
-            content: pin.element
-          });
-        });
-
-        HOUSINGS.forEach(h => {
-          const pin = new PinElement({
-            background: h.type === "share" ? "#d97706" : (h.female ? "#db2777" : "#0f766e"),
-            borderColor: "#ffffff",
-            glyphColor: "#ffffff",
-            scale: 0.95
-          });
-          const marker = new AdvancedMarkerElement({
-            map: mapInstance,
-            position: { lat: h.lat, lng: h.lng },
-            title: h.name,
-            content: pin.element
-          });
-          marker.addListener("click", () => selectHousing(h.id));
-          markers[h.id] = marker;
-        });
-      } catch (e) {
-        console.warn("AdvancedMarker init failed, fallback to Marker:", e);
-        if (!mapInstance) return;
-        Object.values(CAMPUSES).forEach((c, idx) => {
-          new google.maps.Marker({
-            map: mapInstance,
-            position: { lat: c.lat, lng: c.lng },
-            title: c.name,
-            label: idx === 0 ? "駿" : "和"
-          });
+          const pin = new PinElement({ background: idx === 0 ? "#2563eb" : "#dc2626", borderColor: "#fff", glyphColor: "#fff", scale: 1.15 });
+          new AdvancedMarkerElement({ map: mapInstance, position: { lat: c.lat, lng: c.lng }, title: c.name, content: pin.element });
         });
         HOUSINGS.forEach(h => {
-          const marker = new google.maps.Marker({
-            map: mapInstance,
-            position: { lat: h.lat, lng: h.lng },
-            title: h.name
-          });
+          const pin = new PinElement({ background: h.type === "share" ? "#d97706" : (h.female ? "#db2777" : "#0f766e"), borderColor: "#fff", glyphColor: "#fff", scale: 0.95 });
+          const marker = new AdvancedMarkerElement({ map: mapInstance, position: { lat: h.lat, lng: h.lng }, title: h.name, content: pin.element });
           marker.addListener("click", () => selectHousing(h.id));
-          markers[h.id] = marker;
         });
-      }
+      } catch (e) { console.warn(e); }
     }
-
-    document.getElementById("rate-input").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      if (!isNaN(val) && val > 0) {
-        rate = val;
-        renderList();
-        if (selectedId) {
-          const h = HOUSINGS.find(x => x.id === selectedId);
-          if (h) openDetail(h);
-        }
-      }
-    });
-
-    document.querySelectorAll("#filter-chips .chip").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#filter-chips .chip").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.filter;
-        renderList();
-      });
-    });
-
-    document.getElementById("sort-select").addEventListener("change", (e) => {
-      activeSort = e.target.value;
-      renderList();
-    });
-
-    document.getElementById("close-detail").addEventListener("click", () => {
-      document.getElementById("detail-panel").classList.remove("open");
-      selectedId = null;
-      clearLines();
-      renderList();
-    });
-
+    document.getElementById("rate-input").oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { rate = v; renderList(); if (selectedId) openDetail(HOUSINGS.find(x => x.id === selectedId)); } };
+    document.querySelectorAll("#filter-chips .chip").forEach(btn => btn.onclick = () => { document.querySelectorAll("#filter-chips .chip").forEach(b => b.classList.remove("active")); btn.classList.add("active"); activeFilter = btn.dataset.filter; renderList(); });
+    document.getElementById("sort-select").onchange = e => { activeSort = e.target.value; renderList(); };
+    document.getElementById("close-detail").onclick = () => { document.getElementById("detail-panel").classList.remove("open"); selectedId = null; clearLines(); renderList(); };
     renderList();
   </script>
 </body>
