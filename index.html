@@ -783,16 +783,14 @@
       }
     }
 
-    async function initApp() {
+async function initApp() {
       try {
         const gmapEl = document.getElementById("gmap");
         await customElements.whenDefined("gmp-map");
-        await customElements.whenDefined("gmp-advanced-marker");
         mapInstance = gmapEl.innerMap;
 
         const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
 
-        // Campus markers
         Object.values(CAMPUSES).forEach((c, idx) => {
           const pin = new PinElement({
             background: idx === 0 ? "#2563eb" : "#dc2626",
@@ -808,7 +806,6 @@
           });
         });
 
-        // Housing markers
         HOUSINGS.forEach(h => {
           const pin = new PinElement({
             background: h.type === "share" ? "#d97706" : (h.female ? "#db2777" : "#0f766e"),
@@ -826,8 +823,25 @@
           markers[h.id] = marker;
         });
       } catch (e) {
-        console.warn("Google Maps init failed:", e);
-        document.getElementById("fallback-banner").classList.add("show");
+        console.warn("AdvancedMarker init failed, fallback to Marker:", e);
+        if (!mapInstance) return;
+        Object.values(CAMPUSES).forEach((c, idx) => {
+          new google.maps.Marker({
+            map: mapInstance,
+            position: { lat: c.lat, lng: c.lng },
+            title: c.name,
+            label: idx === 0 ? "駿" : "和"
+          });
+        });
+        HOUSINGS.forEach(h => {
+          const marker = new google.maps.Marker({
+            map: mapInstance,
+            position: { lat: h.lat, lng: h.lng },
+            title: h.name
+          });
+          marker.addListener("click", () => selectHousing(h.id));
+          markers[h.id] = marker;
+        });
       }
     }
 
