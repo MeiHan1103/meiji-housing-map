@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 明治大學交換生住宿地圖比較表（Google Maps 版）</title>
+  <!-- Google Maps Web Components API -->
+  <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAg0HdkEC9EIn55Xyr87NiQjo8J2EV7auY&callback=initApp&libraries=maps,marker&v=beta&language=zh-TW"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --accent-surugadai: #2563eb;
+      --accent-izumi: #dc2626;
+      --tag-bath: #0f766e;
+      --tag-bath-bg: #ccfbf1;
+      --tag-female: #be185d;
+      --tag-female-bg: #fce7f3;
+      --tag-share: #b45309;
+      --tag-share-bg: #fef3c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .title-group h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .title-group p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rate-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      border: 1px solid #bfdbfe;
+    }
+    .rate-box input {
+      width: 68px;
+      padding: 3px 6px;
+      border: 1px solid #93c5fd;
+      border-radius: 5px;
+      font-weight: 600;
+      color: var(--primary);
+      text-align: right;
+    }
+
+    .layout {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar {
+      width: 400px;
+      max-width: 100%;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 5;
+    }
+
+    .filter-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: #94a3b8; color: var(--text); }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .sort-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .sort-row select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      background: var(--surface);
+    }
+
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--surface);
+    }
+    .card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .card.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .card-price {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .card-price .twd {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .card-price .sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .badge.bath { background: var(--tag-bath-bg); color: var(--tag-bath); }
+    .badge.female { background: var(--tag-female-bg); color: var(--tag-female); }
+    .badge.share { background: var(--tag-share-bg); color: var(--tag-share); }
+    .badge.meal { background: #e0e7ff; color: #3730a3; }
+
+    .commute-row {
+      margin-top: 7px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .map-container {
+      flex: 1;
+      position: relative;
+      background: #e5e7eb;
+    }
+
+    gmp-map {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #detail-panel {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 340px;
+      max-width: calc(100% - 28px);
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+      border: 1px solid var(--border);
+      padding: 16px;
+      z-index: 8;
+      display: none;
+    }
+    #detail-panel.open { display: block; }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .detail-header h2 {
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: var(--muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .close-btn:hover { background: #e2e8f0; color: var(--text); }
+
+    .detail-section {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .detail-section h3 {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .cost-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      font-size: 0.8rem;
+    }
+    .cost-grid .total {
+      font-weight: 800;
+      color: var(--primary);
+      border-top: 1px dashed var(--border);
+      padding-top: 5px;
+      margin-top: 3px;
+    }
+
+    .nav-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .nav-btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .nav-btn.primary:hover { background: #1e40af; }
+
+    #fallback-banner {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(248, 250, 252, 0.96);
+      z-index: 20;
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #fallback-banner.show { display: flex; }
+    .fallback-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      max-width: 480px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .fallback-card h2 { font-size: 1.05rem; margin-bottom: 8px; color: #b91c1c; }
+    .fallback-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
+
+    @media (max-width: 820px) {
+      .layout { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 48%; border-right: none; border-top: 1px solid var(--border); }
+      .map-container { height: 52%; }
+      #detail-panel { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 70%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>2027 明治大學交換生住宿地圖比較表</h1>
+      <p>Google Maps 互動版｜點選物件查看雙校區距離與 6 個月總花費</p>
+    </div>
+    <div class="controls">
+      <label class="rate-box">
+        <span>匯率 1 日圓 =</span>
+        <input id="rate-input" type="number" step="0.0001" value="0.2033" />
+        <span>台幣</span>
+      </label>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="filter-bar">
+        <div class="chips" id="filter-chips">
+          <button class="chip active" data-filter="all">全部物件 (13)</button>
+          <button class="chip" data-filter="bath">有獨立衛浴</button>
+          <button class="chip" data-filter="female">女性專用/含女樓層</button>
+          <button class="chip" data-filter="share">Share House</button>
+          <button class="chip" data-filter="under15">半年 15 萬內</button>
+        </div>
+        <div class="sort-row">
+          <span id="count-label">顯示 13 間物件</span>
+          <select id="sort-select">
+            <option value="price-asc">總價：由低到高</option>
+            <option value="price-desc">總價：由高到低</option>
+            <option value="surugadai-asc">到駿河台：由近到遠</option>
+            <option value="izumi-asc">到和泉：由近到遠</option>
+          </select>
+        </div>
+      </div>
+      <div class="list" id="housing-list"></div>
+    </aside>
+
+    <main class="map-container">
+      <gmp-map id="gmap" center="35.6915,139.6850" zoom="11" map-id="DEMO_MAP_ID"></gmp-map>
+
+      <div id="detail-panel">
+        <div class="detail-header">
+          <div>
+            <h2 id="d-name"></h2>
+            <div class="badges" id="d-badges"></div>
+          </div>
+          <button class="close-btn" id="close-detail" title="關閉">×</button>
+        </div>
+        <div class="detail-section">
+          <h3>位置與通勤參考</h3>
+          <p id="d-address" style="margin-bottom:6px;color:#334155;"></p>
+          <div id="d-commute"></div>
+        </div>
+        <div class="detail-section">
+          <h3>6 個月費用明細（依目前匯率即時換算）</h3>
+          <div class="cost-grid" id="d-costs"></div>
+        </div>
+        <div class="detail-section">
+          <h3>備註與設備細節</h3>
+          <p id="d-note" style="color:#334155;"></p>
+        </div>
+        <div class="nav-buttons" id="d-links"></div>
+      </div>
+
+      <div id="fallback-banner">
+        <div class="fallback-card">
+          <h2>Google Maps 暫時無法載入</h2>
+          <p>可能是目前的預覽網址尚未加入你的 API Key 網域白名單（<code>RefererNotAllowedMapError</code>），或金鑰額度／設定受限。</p>
+          <p>你依然可以在左側點選所有 13 間物件查看費用與細節，並直接點擊卡片內的「<strong>在 Google 地圖開啟導航</strong>」按鈕查詢即時電車路線。</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const CAMPUSES = {
+      surugadai: { name: "明治大學 駿河台校區", lat: 35.698045, lng: 139.762173 },
+      izumi: { name: "明治大學 和泉校區", lat: 35.671161, lng: 139.648318 }
+    };
+
+    const HOUSINGS = [
+      {
+        id: "mgv",
+        name: "明治大學全球村 (MGV)",
+        type: "dorm",
+        lat: 35.6736, lng: 139.6442,
+        address: "東京都杉並区永福1-9-1（和泉校區旁／明大前站步行約8分）",
+        bath: false, female: false, meal: true,
+        rent6mJpy: 480000, fee6mJpy: 0, initJpy: 50000,
+        commuteIzumi: "步行約 5 分（校區旁）", izumiMin: 5,
+        commuteSurugadai: "約 25 分（京王線/中央線）", surugadaiMin: 25,
+        note: "校方代表性國際交流宿舍，社交氛圍佳；未中籤校內抽籤者可作為價格與地點對照基準。"
+      },
+      {
+        id: "kih",
+        name: "明治大学 狛江インターナショナルハウス (KIH)",
+        type: "dorm",
+        lat: 35.6368, lng: 139.5844,
+        address: "東京都狛江市和泉本町（小田急線狛江站周邊）",
+        bath: true, female: false, meal: false,
+        rent6mJpy: 420000, fee6mJpy: 120000, initJpy: 180000,
+        commuteIzumi: "約 30 分", izumiMin: 30,
+        commuteSurugadai: "約 50 分", surugadaiMin: 50,
+        note: "國際交流型學生會館，可選不含餐／含餐方案。"
+      },
+      {
+        id: "hamadayama",
+        name: "ドーミー浜田山 本館",
+        type: "dorm",
+        lat: 35.6808, lng: 139.6275,
+        address: "東京都杉並区浜田山3丁目（京王井之頭線浜田山站）",
+        bath: false, female: false, meal: false,
+        rent6mJpy: 448200, fee6mJpy: 147000, initJpy: 222800,
+        commuteIzumi: "約 15 分（井之頭線直達）", izumiMin: 15,
+        commuteSurugadai: "約 38 分", surugadaiMin: 38,
+        note: "離和泉校區極近，周邊住宅區安靜安全。"
+      },
+      {
+        id: "chofu",
+        name: "ドーミー調布",
+        type: "dorm",
+        lat: 35.6562, lng: 139.5855,
+        address: "東京都調布市若葉町1-26-1（京王線仙川站步行約7分）",
+        bath: false, female: false, meal: false,
+        rent6mJpy: 418200, fee6mJpy: 109860, initJpy: 222800,
+        commuteIzumi: "約 23 分（6.9 km）", izumiMin: 23,
+        commuteSurugadai: "約 45 分（17.6 km）", surugadaiMin: 45,
+        note: "房內僅有迷你廚房，衛浴與廁所共用；館內除大浴場外另有24小時個人淋浴間。"
+      },
+      {
+        id: "honancho",
+        name: "ドーミー方南町",
+        type: "dorm",
+        lat: 35.6811, lng: 139.6548,
+        address: "東京都杉並区和泉1-38-12（丸ノ内線方南町站步行約7分）",
+        bath: true, female: true, meal: false,
+        rent6mJpy: 507000, fee6mJpy: 211560, initJpy: 263800,
+        commuteIzumi: "約 21 分（1.5 km，可步行/騎車）", izumiMin: 21,
+        commuteSurugadai: "約 41 分（13.3 km）", surugadaiMin: 41,
+        note: "有獨立衛浴與女子專用樓層，到和泉校區極近，但總價較高。"
+      },
+      {
+        id: "hirai",
+        name: "ドーミー平井",
+        type: "dorm",
+        lat: 35.7069, lng: 139.8427,
+        address: "東京都江戸川区平井4-17-21（JR中央・総武線平井站步行約9分）",
+        bath: true, female: false, meal: false,
+        rent6mJpy: 451800, fee6mJpy: 217560, initJpy: 263800,
+        commuteIzumi: "約 61 分（21.7 km）", izumiMin: 61,
+        commuteSurugadai: "約 27 分（8.5 km，JR直達御茶ノ水）", surugadaiMin: 27,
+        note: "房內乾濕分離獨立衛浴＋迷你廚房，JR中央總武線直達駿河台校區非常方便。"
+      },
+      {
+        id: "akasaka",
+        name: "ドーミー赤坂（女性專用）",
+        type: "dorm",
+        lat: 35.6756, lng: 139.7347,
+        address: "東京都港区赤坂4-13-22（赤坂見附站步行約9分／赤坂站約8分）",
+        bath: true, female: true, meal: false,
+        rent6mJpy: 509400, fee6mJpy: 217560, initJpy: 313800,
+        commuteIzumi: "約 40 分（10.7 km）", izumiMin: 40,
+        commuteSurugadai: "約 29 分（7.1 km，丸ノ内線直達）", surugadaiMin: 29,
+        note: "市中心女性專用館，3點式一體成型衛浴＋迷你廚房，治安與地段俱佳。"
+      },
+      {
+        id: "fuchu",
+        name: "ドーミー府中白糸台（女性專用）",
+        type: "dorm",
+        lat: 35.6611, lng: 139.5122,
+        address: "東京都府中市白糸台（京王線武藏野台站周邊）",
+        bath: false, female: true, meal: true,
+        rent6mJpy: 408000, fee6mJpy: 126000, initJpy: 222800,
+        commuteIzumi: "約 33 分", izumiMin: 33,
+        commuteSurugadai: "約 56 分", surugadaiMin: 56,
+        note: "女性專用、留學生長期含餐方案。"
+      },
+      {
+        id: "kokubunji-ch",
+        name: "ドーミー国分寺コミュニティハウス",
+        type: "dorm",
+        lat: 35.7022, lng: 139.4805,
+        address: "東京都国分寺市（JR中央線国分寺站周邊）",
+        bath: true, female: false, meal: false,
+        rent6mJpy: 432000, fee6mJpy: 138000, initJpy: 240000,
+        commuteIzumi: "約 38 分", izumiMin: 38,
+        commuteSurugadai: "約 46 分（JR中央線直達）", surugadaiMin: 46,
+        note: "男女共用社區型學生公寓，中央線直達御茶之水。"
+      },
+      {
+        id: "ayase-lei",
+        name: "ドーミー綾瀬Lei（女性專用）",
+        type: "dorm",
+        lat: 35.7623, lng: 139.8252,
+        address: "東京都足立区綾瀬（千代田線綾瀬站）",
+        bath: false, female: true, meal: true,
+        rent6mJpy: 444000, fee6mJpy: 149400, initJpy: 222800,
+        commuteIzumi: "約 55 分", izumiMin: 55,
+        commuteSurugadai: "約 32 分（千代田線直達新御茶ノ水）", surugadaiMin: 32,
+        note: "女性專用含餐，千代田線直達駿河台校區；是兼具安全與預算的熱門對照。"
+      },
+      {
+        id: "motohasunuma",
+        name: "ドーミー本蓮沼（女性專用）",
+        type: "dorm",
+        lat: 35.7697, lng: 139.7068,
+        address: "東京都板橋区泉町（都營三田線本蓮沼站）",
+        bath: false, female: true, meal: false,
+        rent6mJpy: 414000, fee6mJpy: 120000, initJpy: 222800,
+        commuteIzumi: "約 52 分", izumiMin: 52,
+        commuteSurugadai: "約 35 分（三田線直達神保町）", surugadaiMin: 35,
+        note: "女性專用，都營三田線直達神保町站（駿河台校區步行5分）。"
+      },
+      {
+        id: "kuhonbutsu",
+        name: "マ・メゾン自由が丘(九品仏)（女性專用）",
+        type: "share",
+        lat: 35.6056, lng: 139.6608,
+        address: "東京都世田谷区奥沢7丁目（東急大井町線九品仏站）",
+        bath: false, female: true, meal: false,
+        rent6mJpy: 330000, fee6mJpy: 78000, initJpy: 30000,
+        commuteIzumi: "約 35 分", izumiMin: 35,
+        commuteSurugadai: "約 48 分", surugadaiMin: 48,
+        note: "女性專用 Share House（3個月起租），初期費用僅入居管理料 30,000 日圓，半年總花費極低。"
+      },
+      {
+        id: "dk-nerima",
+        name: "DK HOUSE 練馬（大型 Share House）",
+        type: "share",
+        lat: 35.737631, lng: 139.626097,
+        address: "東京都練馬区貫井3-27-10（西武池袋線富士見台站步行約5分）",
+        bath: false, female: false, meal: false,
+        rent6mJpy: 342000, fee6mJpy: 90000, initJpy: 46500,
+        commuteIzumi: "約 53 分（17.2 km）", izumiMin: 53,
+        commuteSurugadai: "約 43 分（15.7 km）", surugadaiMin: 43,
+        note: "全179室男女混合交流型；含入館費 30,000 + 含稅清掃費 16,500。房內無床墊，加租6個月寢具需另加 15,500 日圓；電費超 160 kWh 另計。"
+      }
+    ];
+
+    let rate = 0.2033;
+    let activeFilter = "all";
+    let activeSort = "price-asc";
+    let selectedId = null;
+    let mapInstance = null;
+    let markers = {};
+    let polylines = [];
+
+    window.gm_authFailure = function() {
+      document.getElementById("fallback-banner").classList.add("show");
+    };
+
+    function fmtTwd(jpy) {
+      return "NT$ " + Math.round(jpy * rate).toLocaleString("zh-TW");
+    }
+    function fmtJpy(jpy) {
+      return "¥ " + Math.round(jpy).toLocaleString("en-US");
+    }
+    function totalJpy(h) {
+      return h.rent6mJpy + h.fee6mJpy + h.initJpy;
+    }
+
+    function getFiltered() {
+      let arr = HOUSINGS.filter(h => {
+        const twd = totalJpy(h) * rate;
+        if (activeFilter === "bath") return h.bath;
+        if (activeFilter === "female") return h.female;
+        if (activeFilter === "share") return h.type === "share";
+        if (activeFilter === "under15") return twd <= 150000;
+        return true;
+      });
+      arr.sort((a, b) => {
+        if (activeSort === "price-asc") return totalJpy(a) - totalJpy(b);
+        if (activeSort === "price-desc") return totalJpy(b) - totalJpy(a);
+        if (activeSort === "surugadai-asc") return a.surugadaiMin - b.surugadaiMin;
+        if (activeSort === "izumi-asc") return a.izumiMin - b.izumiMin;
+        return 0;
+      });
+      return arr;
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("housing-list");
+      const items = getFiltered();
+      document.getElementById("count-label").textContent = `顯示 ${items.length} 間物件`;
+      listEl.innerHTML = "";
+
+      items.forEach(h => {
+        const tot = totalJpy(h);
+        const card = document.createElement("div");
+        card.className = "card" + (h.id === selectedId ? " active" : "");
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="card-name">${h.name}</div>
+            <div class="card-price">
+              <div class="twd">${fmtTwd(tot)}</div>
+              <div class="sub">半年合計・${fmtJpy(tot)}</div>
+            </div>
+          </div>
+          <div class="badges">
+            ${h.bath ? '<span class="badge bath">獨立衛浴</span>' : ''}
+            ${h.female ? '<span class="badge female">女性專用/樓層</span>' : ''}
+            ${h.type === "share" ? '<span class="badge share">Share House</span>' : ''}
+            ${h.meal ? '<span class="badge meal">含餐參考</span>' : ''}
+          </div>
+          <div class="commute-row">
+            <span>🔵 駿河台 ${h.commuteSurugadai}</span>
+            <span>🔴 和泉 ${h.commuteIzumi}</span>
+          </div>
+        `;
+        card.addEventListener("click", () => selectHousing(h.id));
+        listEl.appendChild(card);
+      });
+    }
+
+    function openDetail(h) {
+      document.getElementById("d-name").textContent = h.name;
+      const bEl = document.getElementById("d-badges");
+      bEl.innerHTML = `
+        ${h.bath ? '<span class="badge bath">獨立衛浴</span>' : '<span class="badge">共用衛浴</span>'}
+        ${h.female ? '<span class="badge female">女性專用/樓層</span>' : ''}
+        ${h.type === "share" ? '<span class="badge share">Share House</span>' : ''}
+        ${h.meal ? '<span class="badge meal">含餐參考</span>' : ''}
+      `;
+      document.getElementById("d-address").textContent = h.address;
+      document.getElementById("d-commute").innerHTML = `
+        <div>🔵 <b>駿河台校區</b>：${h.commuteSurugadai}</div>
+        <div>🔴 <b>和泉校區</b>：${h.commuteIzumi}</div>
+      `;
+      const tot = totalJpy(h);
+      document.getElementById("d-costs").innerHTML = `
+        <span>房租（6個月）</span><span>${fmtJpy(h.rent6mJpy)}（${fmtTwd(h.rent6mJpy)}）</span>
+        <span>管理／共益／雜費（6個月）</span><span>${fmtJpy(h.fee6mJpy)}（${fmtTwd(h.fee6mJpy)}）</span>
+        <span>入住手續費（一次性）</span><span>${fmtJpy(h.initJpy)}（${fmtTwd(h.initJpy)}）</span>
+        <span class="total">6 個月總計</span><span class="total">${fmtTwd(tot)}（${fmtJpy(tot)}）</span>
+        <span>平均每月（含手續費）</span><span>${fmtTwd(tot / 6)}</span>
+      `;
+      document.getElementById("d-note").textContent = h.note;
+
+      const originEnc = encodeURIComponent(`${h.lat},${h.lng}`);
+      const suruEnc = encodeURIComponent("明治大学 駿河台キャンパス");
+      const izumiEnc = encodeURIComponent("明治大学 和泉キャンパス");
+      document.getElementById("d-links").innerHTML = `
+        <a class="nav-btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${originEnc}">📍 在 Google 地圖查看位置</a>
+        <a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${suruEnc}&travelmode=transit">🚃 導航至駿河台校區（大眾運輸）</a>
+        <a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${izumiEnc}&travelmode=transit">🚃 導航至和泉校區（大眾運輸）</a>
+      `;
+      document.getElementById("detail-panel").classList.add("open");
+    }
+
+    function clearLines() {
+      polylines.forEach(p => p.setMap(null));
+      polylines = [];
+    }
+
+    function selectHousing(id) {
+      selectedId = id;
+      const h = HOUSINGS.find(x => x.id === id);
+      if (!h) return;
+      renderList();
+      openDetail(h);
+
+      if (mapInstance && window.google && google.maps) {
+        clearLines();
+        mapInstance.panTo({ lat: h.lat, lng: h.lng });
+        mapInstance.setZoom(13);
+
+        const lineSuru = new google.maps.Polyline({
+          path: [{ lat: h.lat, lng: h.lng }, { lat: CAMPUSES.surugadai.lat, lng: CAMPUSES.surugadai.lng }],
+          geodesic: true,
+          strokeColor: "#2563eb",
+          strokeOpacity: 0,
+          icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, scale: 3 }, offset: "0", repeat: "14px" }],
+          map: mapInstance
+        });
+        const lineIzumi = new google.maps.Polyline({
+          path: [{ lat: h.lat, lng: h.lng }, { lat: CAMPUSES.izumi.lat, lng: CAMPUSES.izumi.lng }],
+          geodesic: true,
+          strokeColor: "#dc2626",
+          strokeOpacity: 0,
+          icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, scale: 3 }, offset: "0", repeat: "14px" }],
+          map: mapInstance
+        });
+        polylines.push(lineSuru, lineIzumi);
+      }
+    }
+
+    async function initApp() {
+      try {
+        const gmapEl = document.getElementById("gmap");
+        await customElements.whenDefined("gmp-map");
+        await customElements.whenDefined("gmp-advanced-marker");
+        mapInstance = gmapEl.innerMap;
+
+        const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
+
+        // Campus markers
+        Object.values(CAMPUSES).forEach((c, idx) => {
+          const pin = new PinElement({
+            background: idx === 0 ? "#2563eb" : "#dc2626",
+            borderColor: "#ffffff",
+            glyphColor: "#ffffff",
+            scale: 1.15
+          });
+          new AdvancedMarkerElement({
+            map: mapInstance,
+            position: { lat: c.lat, lng: c.lng },
+            title: c.name,
+            content: pin.element
+          });
+        });
+
+        // Housing markers
+        HOUSINGS.forEach(h => {
+          const pin = new PinElement({
+            background: h.type === "share" ? "#d97706" : (h.female ? "#db2777" : "#0f766e"),
+            borderColor: "#ffffff",
+            glyphColor: "#ffffff",
+            scale: 0.95
+          });
+          const marker = new AdvancedMarkerElement({
+            map: mapInstance,
+            position: { lat: h.lat, lng: h.lng },
+            title: h.name,
+            content: pin.element
+          });
+          marker.addListener("click", () => selectHousing(h.id));
+          markers[h.id] = marker;
+        });
+      } catch (e) {
+        console.warn("Google Maps init failed:", e);
+        document.getElementById("fallback-banner").classList.add("show");
+      }
+    }
+
+    document.getElementById("rate-input").addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      if (!isNaN(val) && val > 0) {
+        rate = val;
+        renderList();
+        if (selectedId) {
+          const h = HOUSINGS.find(x => x.id === selectedId);
+          if (h) openDetail(h);
+        }
+      }
+    });
+
+    document.querySelectorAll("#filter-chips .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filter-chips .chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderList();
+      });
+    });
+
+    document.getElementById("sort-select").addEventListener("change", (e) => {
+      activeSort = e.target.value;
+      renderList();
+    });
+
+    document.getElementById("close-detail").addEventListener("click", () => {
+      document.getElementById("detail-panel").classList.remove("open");
+      selectedId = null;
+      clearLines();
+      renderList();
+    });
+
+    renderList();
+  </script>
+</body>
+</html>
